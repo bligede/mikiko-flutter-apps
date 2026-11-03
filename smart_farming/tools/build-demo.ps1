@@ -1,4 +1,4 @@
-param([switch]$SkipChecks, [switch]$Offline)
+param([switch]$SkipChecks, [switch]$Offline, [string]$AiConfig)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $toolRoot = 'D:\Wahyu\.tools'
@@ -20,8 +20,21 @@ if (!$SkipChecks) {
 }
 $buildOptions = @()
 if ($Offline) { $buildOptions += '--dart-define=MIKIKO_FIREBASE=false' }
-flutter build apk --release @buildOptions
-if ($LASTEXITCODE -ne 0) { throw 'Build APK gagal' }
+if ($AiConfig) {
+    $aiConfigPath = (Resolve-Path -LiteralPath $AiConfig).Path
+    $buildOptions += "--dart-define-from-file=$aiConfigPath"
+}
+$mikikoOriginalDebug = $env:DEBUG
+try {
+    # Gradle's Windows wrapper echoes its full command when DEBUG is set.
+    # Keep dart-define credentials out of routine build output.
+    $env:DEBUG = ''
+    flutter build apk --release @buildOptions
+    $mikikoBuildExit = $LASTEXITCODE
+} finally {
+    $env:DEBUG = $mikikoOriginalDebug
+}
+if ($mikikoBuildExit -ne 0) { throw 'Build APK gagal' }
 $destination = Join-Path $project 'dist'
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
 $versionLine = Select-String -LiteralPath "$project\pubspec.yaml" -Pattern '^version:\s*([^+\s]+)'

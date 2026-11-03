@@ -9,6 +9,7 @@ import 'screens/login_screen.dart';
 import 'services/notification_service.dart';
 import 'services/demo_storage.dart';
 import 'services/firestore_demo_storage.dart';
+import 'services/soil_device_service.dart';
 import 'firebase_options.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   DemoStorage? storage;
   String? backendNotice;
+  SoilDeviceService? soilDevices;
   try {
     storage = PreferencesDemoStorage(await SharedPreferences.getInstance());
   } catch (_) {
@@ -35,25 +37,35 @@ Future<void> main() async {
       if (user == null) throw StateError('Identitas cloud tidak tersedia');
       phase = 'load-data';
       storage = await FirestoreDemoStorage.open(userId: user.uid);
+      soilDevices = SoilDeviceService(user.uid);
     } catch (error) {
       // Useful startup diagnostics without printing credentials or tokens.
-      debugPrint('MIKIKO Firebase bootstrap [$phase]: ${error is FirebaseException ? error.code : error}');
+      debugPrint(
+          'MIKIKO Firebase bootstrap [$phase]: ${error is FirebaseException ? error.code : error}');
       backendNotice =
           'Firebase belum tersambung. Data disimpan lokal di HP; coba buka ulang saat online.';
     }
   }
-  runApp(SmartFarmingApp(storage: storage, backendNotice: backendNotice));
+  runApp(SmartFarmingApp(
+      storage: storage,
+      backendNotice: backendNotice,
+      soilDevices: soilDevices));
 }
 
 class SmartFarmingApp extends StatelessWidget {
-  const SmartFarmingApp({super.key, this.storage, this.backendNotice});
+  const SmartFarmingApp(
+      {super.key, this.storage, this.backendNotice, this.soilDevices});
   final DemoStorage? storage;
   final String? backendNotice;
+  final SoilDeviceService? soilDevices;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<AppState>(
-      create: (_) => AppState(storage: storage, backendNotice: backendNotice),
+      create: (_) => AppState(
+          storage: storage,
+          backendNotice: backendNotice,
+          soilDevices: soilDevices),
       child: Consumer<AppState>(
         builder: (context, state, _) {
           return MaterialApp(

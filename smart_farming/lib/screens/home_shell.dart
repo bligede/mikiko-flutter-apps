@@ -15,6 +15,8 @@ import 'sensors_screen.dart';
 import 'settings_screen.dart';
 import 'soil_tester_screen.dart';
 import 'devices_screen.dart';
+import 'nutrition_screen.dart';
+import 'leaf_health_screen.dart';
 
 /// Kerangka utama dengan navigasi bawah + laci menu.
 class HomeShell extends StatefulWidget {
@@ -171,8 +173,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Expanded(
                     child: Text(
                         state.cloudEnabled
-                            ? 'FIREBASE  •  Data & kontrol simulasi'
-                            : 'DEMO LOKAL  •  Data & kontrol simulasi',
+                            ? 'FIREBASE  •  Sensor & kontrol simulasi'
+                            : 'DEMO LOKAL  •  Sensor & kontrol simulasi',
                         style: Theme.of(context).textTheme.labelSmall)),
               ]),
             ),
@@ -270,6 +272,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               onTap: () => go(const SoilTesterScreen()),
             ),
             ListTile(
+              leading: const Icon(Icons.compost_outlined),
+              title: const Text('Rekomendasi Nutrisi'),
+              subtitle: const Text('Dari hasil soil tester'),
+              onTap: () => go(const NutritionScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_a_photo_outlined),
+              title: const Text('Kesehatan Tanaman'),
+              subtitle: const Text('Foto daun & analisis Gemini'),
+              onTap: () => go(const LeafHealthScreen()),
+            ),
+            ListTile(
               leading: const Icon(Icons.developer_board),
               title: const Text('Perangkat MIKIKO'),
               onTap: () => go(const DevicesScreen()),
@@ -318,7 +332,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   const PetaniMudaKerenLogo(height: 44),
                   const SizedBox(height: 12),
                   Text(
-                    'MIKIKO Smart Farming • v0.3.0',
+                    'MIKIKO Smart Farming • v0.4.0',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],

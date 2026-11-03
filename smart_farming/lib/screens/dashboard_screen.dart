@@ -9,6 +9,8 @@ import 'alerts_screen.dart';
 import 'sensor_detail_screen.dart';
 import 'soil_tester_screen.dart';
 import 'devices_screen.dart';
+import 'nutrition_screen.dart';
+import 'leaf_health_screen.dart';
 import '../models/soil_measurement.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -73,6 +75,44 @@ class DashboardScreen extends StatelessWidget {
                               state.nodeOnline
                                   ? '4 perangkat simulasi'
                                   : '1 node offline',
+                              style: theme.textTheme.bodySmall),
+                        ]))),
+          ]),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+                child: AppCard(
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const NutritionScreen())),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.compost_outlined,
+                              color: theme.colorScheme.primary),
+                          const SizedBox(height: 12),
+                          const Text('Nutrisi Tanaman',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 3),
+                          Text('Rekomendasi dari tanah',
+                              style: theme.textTheme.bodySmall),
+                        ]))),
+            const SizedBox(width: 12),
+            Expanded(
+                child: AppCard(
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const LeafHealthScreen())),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.add_a_photo_outlined,
+                              color: theme.colorScheme.primary),
+                          const SizedBox(height: 12),
+                          const Text('Foto Daun',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 3),
+                          Text('Kesehatan & dugaan penyakit',
                               style: theme.textTheme.bodySmall),
                         ]))),
           ]),

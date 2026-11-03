@@ -2,6 +2,7 @@
   "indexes": [],
   "fieldOverrides": [
     { "collectionGroup": "farms", "fieldPath": "payload", "indexes": [] },
-    { "collectionGroup": "soilMeasurements", "fieldPath": "payload", "indexes": [] }
+    { "collectionGroup": "soilMeasurements", "fieldPath": "payload", "indexes": [] },
+    { "collectionGroup": "leafReports", "fieldPath": "payload", "indexes": [] }
   ]
 }

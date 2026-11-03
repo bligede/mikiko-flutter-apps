@@ -1,5 +1,20 @@
 # Mikiko Flutter Apps
 
+**Integrasi soil tester (aplikasi v0.5.0 / firmware v0.10.0):** pasangkan alat ke
+akun aplikasi, ambil kebun dari Firebase sebelum memilih demplot, dan simpan
+hasil sensor fisik melalui Wi-Fi. Antrean offline dan identitas kebun/demplot
+dipertahankan; RAW ditandai sampai satuan tervalidasi.
+[Panduan pemasangan dan uji](firmware/soil_tester/docs/FIREBASE_INTEGRATION.md).
+Unggah dan uji Wi-Fi perangkat fisik dilakukan pada sesi berikutnya.
+
+**Nutrisi & kesehatan tanaman (v0.4.0):** rekomendasi dari soil tester,
+kalkulator jumlah pupuk, kamera/galeri daun, analisis Gemini melalui Firebase,
+dan riwayat pemeriksaan privat. Lihat [panduan fitur dan build APK](smart_farming/docs/PLANT_CARE.md).
+
+**Firmware soil tester (v0.10.0):** ESP32-C3 / ESP32 DevKit, sensor RS485 7-in-1
+(NPK, kelembapan, suhu, EC, pH), TFT SPI ILI9341 2,2 inci, dan joystick HW-504 untuk UKUR/navigasi. Wiring, konfigurasi sensor, serta langkah build
+dan upload ada di [panduan firmware](firmware/soil_tester/README.md).
+
 **Backend Firebase (v0.3.0):** Cloud Firestore, autentikasi anonim, aturan akses
 per pengguna, cache offline, dan migrasi data demo. Lihat
 [konfigurasi dan panduan Firebase](smart_farming/docs/FIREBASE.md).
@@ -27,10 +42,10 @@ MVP aplikasi smart farming berbasis Flutter untuk memantau sensor dari perangkat
 **riwayat & grafik**, menerima **peringatan**, mengelola **banyak lahan (multi-user)**,
 dan berkonsultasi dengan **asisten chatbot AI**.
 
-Saat ini aplikasi berjalan penuh dengan **data simulasi lokal** tanpa backend, jadi bisa
-langsung dicoba. Struktur kode sudah dipisahkan agar tinggal disambungkan ke backend
-nyata — yaitu **SUBAKO** (ESP32 → MQTT → TimescaleDB → Grafana) — begitu lapisan HTTP-nya
-tersedia.
+Versi Android terbaru memakai **Firebase** untuk identitas tamu, penyimpanan privat,
+dan sinkronisasi offline. **Analisis foto daun menggunakan Gemini melalui Firebase
+AI Logic**. Pembacaan sensor dan kontrol aktuator pada aplikasi masih simulasi;
+integrasi data ESP32/gateway dan backend SUBAKO tetap menjadi pekerjaan terpisah.
 
 ### Fitur
 
@@ -43,6 +58,8 @@ tersedia.
 | Notifikasi / peringatan (mis. tanah kering) | ✅ | Peringatan dalam aplikasi + SnackBar (push notification = roadmap) |
 | Manajemen lahan ganda + multi-user | ✅ | Ganti lahan aktif, daftar anggota per lahan |
 | Akses chatbot AI | ✅ | Mesin aturan offline; bisa diarahkan ke LLM (mis. Ollama) |
+| Rekomendasi nutrisi | ✅ | Perbandingan hasil soil tester dengan target per lahan, pilihan sumber hara, kalkulator produk pupuk |
+| Foto daun & kesehatan tanaman | ✅ | Kamera/galeri, Gemini vision, dugaan masalah, rekomendasi perawatan, riwayat privat di Firestore |
 
 ### Tampilan
 

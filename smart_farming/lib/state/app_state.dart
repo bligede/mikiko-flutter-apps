@@ -7,10 +7,13 @@ import 'package:flutter/material.dart';
 import '../data/mock_data.dart';
 import '../models/models.dart';
 import '../models/soil_measurement.dart';
+import '../models/leaf_report.dart';
+import '../models/nutrition.dart';
 import '../services/demo_storage.dart';
 import '../services/demo_codec.dart';
 import '../services/ai_service.dart';
 import '../services/notification_service.dart';
+import '../services/soil_device_service.dart';
 
 /// Pusat state aplikasi (memakai `provider`).
 ///
@@ -18,7 +21,10 @@ import '../services/notification_service.dart';
 /// isi method yang bertanda `// TODO(api)` dengan pemanggilan HTTP.
 class AppState extends ChangeNotifier {
   AppState(
-      {DemoStorage? storage, DateTime Function()? clock, this.backendNotice})
+      {DemoStorage? storage,
+      DateTime Function()? clock,
+      this.backendNotice,
+      this.soilDevices})
       : _storage = storage,
         _clock = clock ?? DateTime.now {
     _farms = MockData.farms();
@@ -32,6 +38,17 @@ class AppState extends ChangeNotifier {
         .map((f) => _sample(f, 'Zona A', 'Titik 1', 'Baseline demo'))
         .toList();
     _restore();
+    if (soilDevices != null) {
+      _hardwareChanges = soilDevices!.measurements().listen((values) {
+        _hardwareMeasurements = values;
+        hardwareSyncError = null;
+        if (!_disposed) super.notifyListeners();
+      }, onError: (Object error) {
+        hardwareSyncError =
+            'Hasil alat belum tersinkron. Periksa koneksi lalu buka ulang aplikasi.';
+        if (!_disposed) super.notifyListeners();
+      });
+    }
     if (storage is CloudDemoStorage) {
       _cloudChanges = storage.changes.listen((_) {
         if (!_disposed) super.notifyListeners();
@@ -53,20 +70,20 @@ class AppState extends ChangeNotifier {
   final List<ChatMessage> _chat = <ChatMessage>[];
   final DemoStorage? _storage;
   final String? backendNotice;
+  final SoilDeviceService? soilDevices;
+  StreamSubscription<List<SoilMeasurement>>? _hardwareChanges;
+  List<SoilMeasurement> _hardwareMeasurements = [];
+  String? hardwareSyncError;
   StreamSubscription<void>? _cloudChanges;
   bool get cloudEnabled => _storage is CloudDemoStorage;
-  String? get cloudProjectId => _storage is CloudDemoStorage
-      ? _storage.projectId
-      : null;
-  String? get cloudUserId => _storage is CloudDemoStorage
-      ? _storage.userId
-      : null;
-  int get pendingCloudWrites => _storage is CloudDemoStorage
-      ? _storage.pendingWrites
-      : 0;
-  String? get cloudSyncError => _storage is CloudDemoStorage
-      ? _storage.syncError
-      : backendNotice;
+  String? get cloudProjectId =>
+      _storage is CloudDemoStorage ? _storage.projectId : null;
+  String? get cloudUserId =>
+      _storage is CloudDemoStorage ? _storage.userId : null;
+  int get pendingCloudWrites =>
+      _storage is CloudDemoStorage ? _storage.pendingWrites : 0;
+  String? get cloudSyncError =>
+      _storage is CloudDemoStorage ? _storage.syncError : backendNotice;
 
   Future<void> synchronizeCloud() async {
     await flush();
@@ -80,6 +97,34 @@ class AppState extends ChangeNotifier {
   bool _disposed = false;
   bool storageError = false;
   late List<SoilMeasurement> _measurements;
+  final List<LeafReport> _leafReports = [];
+  final Map<String, NutritionTargets> _nutritionTargets = {};
+  List<LeafReport> get leafReports =>
+      _leafReports.where((r) => r.farmId == selectedFarm.id).toList()
+        ..sort((a, b) => b.time.compareTo(a.time));
+  NutritionTargets get nutritionTargets =>
+      _nutritionTargets[selectedFarm.id] ?? const NutritionTargets();
+  void setNutritionTargets(NutritionTargets targets) {
+    if (!targets.isValid) throw ArgumentError('Target pembanding tidak valid');
+    _nutritionTargets[selectedFarm.id] = targets;
+    notifyListeners();
+  }
+
+  void addLeafReport(LeafReport report) {
+    if (!_farms.any((f) => f.id == report.farmId)) {
+      throw ArgumentError('Lahan tidak ditemukan');
+    }
+    _leafReports.insert(0, report);
+    _leafReports.sort((a, b) => b.time.compareTo(a.time));
+    if (_leafReports.length > 50) _leafReports.removeLast();
+    notifyListeners();
+  }
+
+  void deleteLeafReport(String id) {
+    _leafReports.removeWhere((r) => r.id == id && r.farmId == selectedFarm.id);
+    notifyListeners();
+  }
+
   final Map<String, DateTime> _pumpDeadlines = {};
   final Map<String, DateTime> _cooldowns = {};
   final Map<String, List<bool>> _relays = {};
@@ -92,8 +137,10 @@ class AppState extends ChangeNotifier {
   bool get nodeOnline => scenario != DemoScenario.offline;
   bool get notificationsEnabled => _notificationsEnabled;
   bool _notificationsEnabled = true;
-  List<SoilMeasurement> get measurements =>
-      _measurements.where((m) => m.farmId == selectedFarm.id).toList()
+  List<SoilMeasurement> get measurements => [
+        ..._hardwareMeasurements,
+        ..._measurements
+      ].where((m) => m.farmId == selectedFarm.id).toList()
         ..sort((a, b) => b.time.compareTo(a.time));
   DateTime? get pumpDeadline => _pumpDeadlines[selectedFarm.id];
   List<bool> get relayStates => List<bool>.unmodifiable([
@@ -774,6 +821,9 @@ class AppState extends ChangeNotifier {
         'alerts': _alerts.map(DemoCodec.alert).toList(),
         'logs': _irrigationLogs.map(DemoCodec.log).toList(),
         'soil': _measurements.map((m) => m.toJson()).toList(),
+        'leafReports': _leafReports.map((r) => r.toJson()).toList(),
+        'nutritionTargets':
+            _nutritionTargets.map((id, value) => MapEntry(id, value.toJson())),
         'runs': _scheduleRuns,
       };
 
@@ -803,6 +853,11 @@ class AppState extends ChangeNotifier {
       _alerts = alerts;
       _irrigationLogs = logs;
       _measurements = soil;
+      _leafReports.addAll((j['leafReports'] as List? ?? []).map(
+          (v) => LeafReport.fromJson(Map<String, dynamic>.from(v as Map))));
+      final targets = j['nutritionTargets'] as Map? ?? {};
+      _nutritionTargets.addAll(targets.map((id, value) => MapEntry(id as String,
+          NutritionTargets.fromJson(Map<String, dynamic>.from(value as Map)))));
       _selectedFarmId = j['selected'] as String;
       _themeMode = j['dark'] == true ? ThemeMode.dark : ThemeMode.light;
       _liveData = j['live'] != false;
@@ -834,6 +889,7 @@ class AppState extends ChangeNotifier {
     _timer?.cancel();
     _controlTimer?.cancel();
     _cloudChanges?.cancel();
+    _hardwareChanges?.cancel();
     if (_storage is CloudDemoStorage) _storage.dispose();
     super.dispose();
   }

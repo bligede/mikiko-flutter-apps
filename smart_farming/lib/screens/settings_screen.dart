@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/brand_logos.dart';
 import '../widgets/common.dart';
+import 'soil_devices_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -21,6 +22,16 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: <Widget>[
+          Card(
+              child: ListTile(
+                  leading: const Icon(Icons.sensors),
+                  title: const Text('Perangkat Soil Tester'),
+                  subtitle:
+                      const Text('Pasangkan alat dan sinkronkan hasil kebun'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const SoilDevicesScreen())))),
           AppCard(
             child: Row(
               children: <Widget>[
@@ -193,7 +204,7 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: 'MIKIKO Smart Farming',
-                    applicationVersion: 'v0.3.0 (Firebase V4)',
+                    applicationVersion: 'v0.4.0 (Nutrisi & Kesehatan Tanaman)',
                     applicationIcon: const MikikoMark(size: 44),
                     children: const <Widget>[
                       Text(

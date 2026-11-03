@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../models/soil_measurement.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'nutrition_screen.dart';
+import 'soil_devices_screen.dart';
 
 class SoilTesterScreen extends StatefulWidget {
   const SoilTesterScreen({super.key});
@@ -70,11 +72,15 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
                       ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(
-                  '${m.plot} • ${m.point} • ${kDateTimeFormat.format(m.time)}'),
+                  '${m.displayPlot} • ${m.point} • ${kDateTimeFormat.format(m.time)}'),
               const SizedBox(height: 16),
-              const Chip(
+              Chip(
                   avatar: Icon(Icons.science_outlined, size: 16),
-                  label: Text('Data simulasi • tersimpan lokal')),
+                  label: Text(m.quality == 'simulated'
+                      ? 'Data simulasi'
+                      : m.isRaw
+                          ? 'Sensor fisik • RAW belum tervalidasi'
+                          : 'Sensor fisik • tervalidasi')),
               const SizedBox(height: 16),
               ..._values(m).map((v) => InfoRow(v.$1, v.$2)),
               if (m.notes.isNotEmpty) ...[
@@ -86,6 +92,18 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
                   'pH, EC, dan NPK adalah pembacaan berkala. Validasi sensor dengan metode referensi sebelum digunakan untuk keputusan pemupukan.',
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 20),
+              SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                      icon: const Icon(Icons.compost_outlined),
+                      label: const Text('Lihat rekomendasi nutrisi'),
+                      onPressed: !m.canRecommend
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      NutritionScreen(measurement: m))))),
+              const SizedBox(height: 12),
               SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -106,15 +124,33 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
     );
   }
 
-  List<(String, String)> _values(SoilMeasurement m) => [
-        ('Kelembapan tanah', '${m.moisture.toStringAsFixed(1)} %'),
-        ('Suhu tanah', '${m.temperature.toStringAsFixed(1)} °C'),
-        ('pH', m.ph.toStringAsFixed(2)),
-        ('EC', '${m.ec.toStringAsFixed(0)} µS/cm'),
-        ('Nitrogen (N)', '${m.nitrogen} mg/kg'),
-        ('Fosfor (P)', '${m.phosphorus} mg/kg'),
-        ('Kalium (K)', '${m.potassium} mg/kg'),
-      ];
+  List<(String, String)> _values(SoilMeasurement m) => m.isRaw
+      ? [
+          for (final entry in const {
+            'n': 'Nitrogen (N)',
+            'p': 'Fosfor (P)',
+            'k': 'Kalium (K)',
+            'moisture': 'Kelembapan tanah',
+            'temperature': 'Suhu tanah',
+            'ec': 'EC',
+            'ph': 'pH'
+          }.entries)
+            (
+              entry.value,
+              m.rawValues[entry.key] == null
+                  ? 'Tidak diukur'
+                  : '${m.rawValues[entry.key]} RAW'
+            )
+        ]
+      : [
+          ('Kelembapan tanah', '${m.moisture.toStringAsFixed(1)} %'),
+          ('Suhu tanah', '${m.temperature.toStringAsFixed(1)} °C'),
+          ('pH', m.ph.toStringAsFixed(2)),
+          ('EC', '${m.ec.toStringAsFixed(0)} µS/cm'),
+          ('Nitrogen (N)', '${m.nitrogen} mg/kg'),
+          ('Fosfor (P)', '${m.phosphorus} mg/kg'),
+          ('Kalium (K)', '${m.potassium} mg/kg'),
+        ];
 
   @override
   Widget build(BuildContext context) {
@@ -122,8 +158,23 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
     final c = Theme.of(context).colorScheme;
     final readings = state.measurements;
     return Scaffold(
-      appBar: AppBar(title: const Text('Soil Tester')),
+      appBar: AppBar(title: const Text('Soil Tester'), actions: [
+        IconButton(
+            tooltip: 'Hubungkan soil tester',
+            icon: const Icon(Icons.sensors),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const SoilDevicesScreen()))),
+      ]),
       body: ListView(padding: const EdgeInsets.all(20), children: [
+        OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const SoilDevicesScreen())),
+            icon: const Icon(Icons.link),
+            label: const Text('Hubungkan soil tester fisik')),
+        if (state.hardwareSyncError != null)
+          Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(state.hardwareSyncError!)),
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -152,8 +203,9 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
           ]),
         ),
         const SizedBox(height: 24),
-        const SectionHeader('Pengukuran baru',
-            subtitle: 'Pilih zona dan tandai titik pengambilan sampel'),
+        const SectionHeader('Coba pengukuran simulasi',
+            subtitle:
+                'Untuk pengukuran fisik, pilih kebun dan tekan SW pada alat'),
         AppCard(
             child: Form(
                 key: _form,
@@ -215,7 +267,8 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
                 ]))),
         const SizedBox(height: 26),
         SectionHeader('Riwayat pengukuran',
-            subtitle: '${readings.length} hasil • tersimpan di perangkat ini'),
+            subtitle:
+                '${readings.length} hasil • ${state.cloudEnabled ? 'tersinkron ke Firebase' : 'tersimpan di perangkat ini'}'),
         for (final m in readings)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -231,7 +284,7 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                        Text('${m.plot} / ${m.point}',
+                        Text('${m.displayPlot} / ${m.point}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),
@@ -239,7 +292,9 @@ class _SoilTesterScreenState extends State<SoilTesterScreen> {
                             style: Theme.of(context).textTheme.bodySmall),
                         const SizedBox(height: 6),
                         Text(
-                            'pH ${m.ph.toStringAsFixed(1)}  •  EC ${m.ec.toStringAsFixed(0)} µS/cm',
+                            m.isRaw
+                                ? 'Sensor fisik • RAW • N ${m.rawValues['n']} / P ${m.rawValues['p']} / K ${m.rawValues['k']}'
+                                : '${m.isHardware ? 'Sensor fisik' : 'Simulasi'} • pH ${m.ph.toStringAsFixed(1)}  •  EC ${m.ec.toStringAsFixed(0)} µS/cm',
                             style: TextStyle(color: c.primary, fontSize: 12)),
                       ])),
                   const Icon(Icons.chevron_right),

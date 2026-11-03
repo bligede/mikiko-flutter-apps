@@ -44,8 +44,10 @@ void main() {
 
     expect(find.byType(HomeShell), findsOneWidget);
     expect(find.text('Skor Kesehatan Lahan'), findsOneWidget);
-    expect(find.text('Monitor Sensor'), findsOneWidget);
     expect(find.text('Soil Tester'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Monitor Sensor'), 250,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Monitor Sensor'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -1,5 +1,16 @@
 # Firebase backend MIKIKO
 
+Versi v0.5.0 menambahkan **Pengaturan → Perangkat Soil Tester**, pemasangan
+melalui kode sekali pakai, dan riwayat sensor fisik yang diperbarui dari Firestore.
+Alat mengambil kebun dari akun HP yang memasangkannya sebelum memilih demplot.
+Hasil RAW ditandai belum tervalidasi dan tidak dipakai untuk rekomendasi nutrisi.
+Pasang APK sebagai pembaruan agar identitas anonim dan kebun lama di HP tetap ada.
+Lihat [alur lengkap dan struktur data](../../firmware/soil_tester/docs/FIREBASE_INTEGRATION.md).
+
+Versi v0.4.0 menambahkan Firebase AI Logic, App Check, dan koleksi laporan daun
+privat. Lihat [panduan nutrisi dan kesehatan tanaman](PLANT_CARE.md) untuk
+konfigurasi AI, penyimpanan foto, serta build APK demo terbaru.
+
 Project: **MIKIKO Smart Farming** (`mikiko-smart-farming-q9n33a`).
 
 - [Firebase Console](https://console.firebase.google.com/project/mikiko-smart-farming-q9n33a/overview)

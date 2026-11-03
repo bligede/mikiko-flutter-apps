@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>MIKIKO menggunakan kamera untuk mengambil foto daun yang ingin Anda analisis.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>MIKIKO memilih foto daun dari galeri untuk analisis kesehatan tanaman.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

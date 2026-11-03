@@ -9,13 +9,14 @@ class CloudRecordCodec {
     'alerts': 'alerts',
     'logs': 'irrigationLogs',
     'soil': 'soilMeasurements',
+    'leafReports': 'leafReports',
   };
 
   static Map<String, Map<String, dynamic>> records(String snapshot) {
     final data = jsonDecode(snapshot) as Map<String, dynamic>;
     final result = <String, Map<String, dynamic>>{};
     for (final entry in collections.entries) {
-      for (final raw in data[entry.key] as List) {
+      for (final raw in data[entry.key] as List? ?? []) {
         final record = Map<String, dynamic>.from(raw as Map);
         final id = record['id'] ?? record['measurement_id'];
         if (id is! String || id.isEmpty || id.contains('/')) {
@@ -47,7 +48,8 @@ class CloudRecordCodec {
         'dark',
         'live',
         'notifications',
-        'runs'
+        'runs',
+        'nutritionTargets'
       ])
         key: data[key],
     };
@@ -78,6 +80,7 @@ class CloudRecordCodec {
       'live': settings['live'] ?? true,
       'notifications': settings['notifications'] ?? true,
       'runs': settings['runs'] ?? {},
+      'nutritionTargets': settings['nutritionTargets'] ?? {},
       for (final c in collections.entries)
         c.key: records.entries
             .where((e) => e.key.startsWith('${c.value}/'))

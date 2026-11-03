@@ -116,7 +116,9 @@ class FirestoreDemoStorage implements CloudDemoStorage {
               .doc(record.key.split('/').last),
           {
             'payload': record.value,
-            'mode': 'simulation',
+            'mode': record.key.startsWith('leafReports/')
+                ? 'assessment'
+                : 'simulation',
             'updatedAt': FieldValue.serverTimestamp(),
           });
       _fingerprints[record.key] =
